@@ -10,6 +10,7 @@ import nangorblast.bomb.Explosion;
 import nangorblast.common.Position;
 import nangorblast.enemy.Enemy;
 import nangorblast.enemy.boss.Boss;
+import nangorblast.enemy.boss.BossState;
 import nangorblast.engine.GameState;
 import nangorblast.engine.GameWorld;
 import nangorblast.engine.RenderPort;
@@ -104,6 +105,11 @@ public class Renderer implements RenderPort {
             }
         }
 
+        // Area serangan boss: '!' saat peringatan, '*' saat serangan aktif (F05.3.1)
+        if (boss != null && boss.isActive() && boss.getTargetTiles().contains(pos)) {
+            return boss.getState() == BossState.WARNING ? '!' : '*';
+        }
+
         // 4. Bomb aktif (visualnya beda per jenis)
         Optional<Bomb> bombOpt = world.bombAt(pos);
         if (bombOpt.isPresent()) {
@@ -165,7 +171,7 @@ public class Renderer implements RenderPort {
     private void renderLegend(StringBuilder sb) {
         sb.append("----------------------------------------------------\n");
         sb.append(" [P]Player [E]Enemy [B]Boss [X]Exit [#]Wall [D]Box\n");
-        sb.append(" [S]Switch [G/g]Gate [L/!]Laser [o/O/@]Bomb [*]Blast\n");
+        sb.append(" [S]Switch [G/g]Gate [L]Laser [!]Warning [o/O/@]Bomb [*]Blast\n");
     }
 
     @Override

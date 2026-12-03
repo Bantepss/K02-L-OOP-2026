@@ -19,8 +19,11 @@ import nangorblast.bomb.BombType;
 import nangorblast.bomb.Explosion;
 import nangorblast.common.Direction;
 import nangorblast.common.Position;
+import nangorblast.enemy.ChaseStrategy;
 import nangorblast.enemy.Enemy;
+import nangorblast.enemy.MovementStrategy;
 import nangorblast.enemy.NormalEnemy;
+import nangorblast.enemy.PatrolStrategy;
 import nangorblast.enemy.boss.Altair;
 import nangorblast.enemy.boss.Boss;
 import nangorblast.enemy.boss.Cerberus;
@@ -40,6 +43,9 @@ import nangorblast.score.Score;
  */
 public class GameWorld {
     private static final System.Logger LOG = System.getLogger(GameWorld.class.getName());
+
+    private static final int PATROL_REACH = 3;
+    private static final int CHASE_ENEMIES = 2;
 
     private final ReentrantLock lock = new ReentrantLock();
     private final MapLoaderPort mapLoader;
@@ -94,8 +100,10 @@ public class GameWorld {
                 throw new GameInitException("Map tidak dapat dimuat: " + mapPath);
             }
             player = new Player(currentMap.getPlayerSpawn());
-            for (Position spawn : currentMap.getEnemySpawns()) {
-                enemies.add(new NormalEnemy(spawn));
+            List<Position> spawns = currentMap.getEnemySpawns();
+            List<Position> chasers = farthestFromPlayer(spawns, CHASE_ENEMIES);
+            for (Position spawn : spawns) {
+                enemies.add(new NormalEnemy(spawn, movementFor(spawn, chasers.contains(spawn))));
             }
             Position bossSpawn = currentMap.getBossSpawn();
             pendingBosses.add(new Cerberus(bossSpawn, this, random));
@@ -134,6 +142,61 @@ public class GameWorld {
         powerUps.clear();
         currentBoss = null;
         guaranteedRemoteBlock = null;
+    }
+
+    /**
+     * Tiga Patrol Enemy dan dua Chase Enemy (F05.2). Chase Enemy ditempatkan pada spawn terjauh
+     * agar tidak langsung mengejar player sejak permainan dimulai.
+     */
+    private MovementStrategy movementFor(Position spawn, boolean chases) {
+        PatrolStrategy patrol = new PatrolStrategy(patrolPathFrom(spawn));
+        return chases ? new ChaseStrategy(patrol) : patrol;
+    }
+
+    private List<Position> farthestFromPlayer(List<Position> spawns, int count) {
+        Position start = currentMap.getPlayerSpawn();
+        List<Position> sorted = new ArrayList<>(spawns);
+        sorted.sort((a, b) -> Integer.compare(
+                Math.abs(b.x() - start.x()) + Math.abs(b.y() - start.y()),
+                Math.abs(a.x() - start.x()) + Math.abs(a.y() - start.y())));
+        return sorted.subList(0, Math.min(count, sorted.size()));
+    }
+
+    /** Jalur patrol: garis lurus kosong terpanjang (mendatar atau menurun) yang melewati titik spawn. */
+    private List<Position> patrolPathFrom(Position spawn) {
+        List<Position> horizontal = lineThrough(spawn, Direction.LEFT, Direction.RIGHT);
+        List<Position> vertical = lineThrough(spawn, Direction.UP, Direction.DOWN);
+        return horizontal.size() >= vertical.size() ? horizontal : vertical;
+    }
+
+    private List<Position> lineThrough(Position spawn, Direction back, Direction ahead) {
+        List<Position> path = new ArrayList<>();
+        path.add(spawn);
+        Position pos = spawn.move(back);
+        for (int i = 0; i < PATROL_REACH && isPatrolTile(pos); i++, pos = pos.move(back)) {
+            path.add(0, pos);
+        }
+        pos = spawn.move(ahead);
+        for (int i = 0; i < PATROL_REACH && isPatrolTile(pos); i++, pos = pos.move(ahead)) {
+            path.add(pos);
+        }
+        return path;
+    }
+
+    /** Tidak melewati titik spawn player agar player tidak langsung diserang saat muncul. */
+    private boolean isPatrolTile(Position pos) {
+        Position start = currentMap.getPlayerSpawn();
+        boolean nearStart = Math.abs(pos.x() - start.x()) + Math.abs(pos.y() - start.y()) <= 1;
+        return !nearStart && isInBounds(pos) && currentMap.isWalkable(pos, this) && blockAt(pos).isEmpty();
+    }
+
+    /** Musuh tidak dapat melewati dinding, block, gate tertutup, bomb, atau musuh lain. */
+    public boolean canEnemyEnter(Position pos) {
+        return isInBounds(pos)
+                && currentMap.isWalkable(pos, this)
+                && blockAt(pos).isEmpty()
+                && bombAt(pos).isEmpty()
+                && enemyAt(pos).isEmpty();
     }
 
     /** Menjamin minimal satu Remote Detonator dapat diperoleh pemain (F06.3 aturan 9). */

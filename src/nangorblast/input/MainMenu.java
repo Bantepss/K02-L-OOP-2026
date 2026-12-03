@@ -21,8 +21,14 @@ public class MainMenu {
             renderMenu();
             InputAction action = input.waitAction();
             switch (action) {
-                case MOVE_UP, MENU_UP -> selected = selected.previous();
-                case MOVE_DOWN, MENU_DOWN -> selected = selected.next();
+                case MOVE_UP, MENU_UP -> {
+                    selected = selected.previous();
+                    message = "";
+                }
+                case MOVE_DOWN, MENU_DOWN -> {
+                    selected = selected.next();
+                    message = "";
+                }
                 case CONFIRM -> {
                     message = "";
                     switch (selected) {
@@ -38,8 +44,7 @@ public class MainMenu {
                         }
                     }
                 }
-                default -> {
-                }
+                default -> message = "Input tidak valid. Gunakan W/S untuk memilih dan Enter untuk konfirmasi.";
             }
         }
     }
