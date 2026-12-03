@@ -26,7 +26,7 @@ public class VegaBeam implements AttackPattern {
 
     @Override
     public List<Position> computeTargets(Boss boss) {
-        Position playerPos = boss.getWorld().getPlayer().getPosition();
+        Position playerPos = boss.getTargetPlayer().getPosition();
         return LineTargets.through(boss.getWorld(), playerPos, boss.getRandom().nextBoolean());
     }
 }

@@ -19,7 +19,7 @@ import nangorblast.ui.Renderer;
 
 /** Titik masuk program: merakit semua modul lalu menjalankan siklus menu dan permainan (F09). */
 public class Main {
-    private static final String DEFAULT_MAP = "config/black_fortress.txt";
+    public static final String DEFAULT_MAP = "config/black_fortress.txt";
     private static final String LOG_FILE = "nangorblast.log";
 
     public static void main(String[] args) throws InterruptedException {
@@ -47,7 +47,7 @@ public class Main {
     }
 
     /** Log ditulis ke file agar tidak merusak tampilan permainan di terminal. */
-    private static void logToFile() {
+    public static void logToFile() {
         Logger root = Logger.getLogger("");
         for (Handler handler : root.getHandlers()) {
             root.removeHandler(handler);

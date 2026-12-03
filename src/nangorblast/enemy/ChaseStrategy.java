@@ -20,7 +20,7 @@ public class ChaseStrategy implements MovementStrategy {
     @Override
     public Position nextPosition(NormalEnemy enemy, GameWorld world) {
         Position position = enemy.getPosition();
-        Position player = world.getPlayer().getPosition();
+        Position player = world.getNearestPlayer(position).getPosition();
         boolean detected = Math.abs(player.x() - position.x()) + Math.abs(player.y() - position.y())
                 <= DETECTION_RANGE;
         state = detected ? EnemyState.CHASE : EnemyState.PATROL;

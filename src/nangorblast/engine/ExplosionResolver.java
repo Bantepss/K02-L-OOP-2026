@@ -94,8 +94,10 @@ public class ExplosionResolver {
         if (!e.isActive()) {
             return;
         }
-        if (e.covers(world.getPlayer().getPosition()) && e.markHit(world.getPlayer())) {
-            world.damagePlayer();
+        for (var player : world.getAlivePlayers()) {
+            if (e.covers(player.getPosition()) && e.markHit(player)) {
+                world.damagePlayer(player);
+            }
         }
         List<Enemy> targets = new ArrayList<>(world.getEnemies());
         if (world.getCurrentBoss() != null) {

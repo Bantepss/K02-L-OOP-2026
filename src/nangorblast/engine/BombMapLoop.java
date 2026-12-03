@@ -20,7 +20,10 @@ public class BombMapLoop extends GameLoopWorker {
             return;
         }
         world.getTimer().tick(deltaTime);
-        world.getPlayer().update(deltaTime);
+        for (var player : world.getPlayers()) {
+            player.update(deltaTime);
+        }
+        world.slideBombs(deltaTime);
 
         for (Bomb bomb : world.getBombs()) {
             bomb.update(deltaTime);

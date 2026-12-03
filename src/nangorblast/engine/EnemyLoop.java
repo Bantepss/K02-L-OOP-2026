@@ -42,8 +42,10 @@ public class EnemyLoop extends GameLoopWorker {
 
     /** Kontak dengan Normal Enemy atau boss mengurangi satu nyawa (F01.2.2 aturan 1). */
     private void touchPlayerIfOverlapping(Enemy enemy) {
-        if (enemy.getPosition().equals(world.getPlayer().getPosition())) {
-            world.damagePlayer();
+        for (var player : world.getAlivePlayers()) {
+            if (enemy.getPosition().equals(player.getPosition())) {
+                world.damagePlayer(player);
+            }
         }
     }
 }

@@ -62,6 +62,14 @@ public class Renderer implements RenderPort {
                 + "  RANGE " + Pixel.paint(String.valueOf(player != null ? player.getBlastRange() : 1),
                 Pixel.GOLD), Pixel.AMBER));
         Pixel.line(sb, Pixel.row(" " + bombSelector(player), Pixel.AMBER));
+        if (world.getPlayers().size() > 1) {
+            Player second = world.getPlayers().get(1);
+            Pixel.line(sb, Pixel.row(" P2 " + lives(second) + "  BOMB "
+                    + Pixel.paint(second.getActiveBombs() + "/" + second.getBombCapacity(), Pixel.GOLD)
+                    + "  RNG " + second.getBlastRange(), Pixel.AMBER));
+            Pixel.line(sb, Pixel.row(" P2 " + Pixel.paint(second.getSelectedBombType().name(), Pixel.GOLD),
+                    Pixel.AMBER));
+        }
         if (world.getCurrentMap() instanceof GameMap gameMap && gameMap.isMechanismActive()) {
             Pixel.line(sb, Pixel.row(" " + Pixel.paint(String.format("GATE OPEN  LASER OFF %.1fs",
                     gameMap.getMechanismTimer()), Pixel.GREEN), Pixel.AMBER));
@@ -118,12 +126,14 @@ public class Renderer implements RenderPort {
             }
         }
 
-        Player player = world.getPlayer();
-        if (player != null && player.isAlive() && player.getPosition().equals(pos)) {
+        Optional<Player> occupant = world.playerAt(pos);
+        if (occupant.isPresent()) {
+            boolean second = occupant.get() != world.getPlayer();
+            String glyph = second ? "P2" : " P";
             // Player kebal tampil lebih gelap supaya terlihat sedang dilindungi.
-            return player.isInvulnerable()
-                    ? Pixel.tile(" P", Pixel.INK, 24)
-                    : Pixel.tile(" P", Pixel.DARK, Pixel.CYAN);
+            return occupant.get().isInvulnerable()
+                    ? Pixel.tile(glyph, Pixel.INK, 24)
+                    : Pixel.tile(glyph, Pixel.DARK, second ? Pixel.GREEN : Pixel.CYAN);
         }
 
         Boss boss = world.getCurrentBoss();

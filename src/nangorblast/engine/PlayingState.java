@@ -42,6 +42,15 @@ public class PlayingState implements GameStateHandler {
             case SELECT_PUMPED_BOMB -> world.selectBomb(BombType.PUMPED);
             case SELECT_REMOTE_BOMB -> world.selectBomb(BombType.REMOTE);
             case DETONATE -> world.detonateRemoteBombs();
+            case P2_MOVE_UP -> world.movePlayer(1, Direction.UP);
+            case P2_MOVE_DOWN -> world.movePlayer(1, Direction.DOWN);
+            case P2_MOVE_LEFT -> world.movePlayer(1, Direction.LEFT);
+            case P2_MOVE_RIGHT -> world.movePlayer(1, Direction.RIGHT);
+            case P2_PLACE_BOMB -> world.placeBomb(1);
+            case P2_SELECT_NORMAL_BOMB -> world.selectBomb(1, BombType.NORMAL);
+            case P2_SELECT_PUMPED_BOMB -> world.selectBomb(1, BombType.PUMPED);
+            case P2_SELECT_REMOTE_BOMB -> world.selectBomb(1, BombType.REMOTE);
+            case P2_DETONATE -> world.detonateRemoteBombs(1);
             default -> { }
         }
     }

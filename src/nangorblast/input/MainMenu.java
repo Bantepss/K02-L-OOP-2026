@@ -39,6 +39,12 @@ public class MainMenu {
                             }
                             message = engine.getLastError();
                         }
+                        case START_COOP -> {
+                            if (engine.startGame(2)) {
+                                return true;
+                            }
+                            message = engine.getLastError();
+                        }
                         case HOW_TO_PLAY -> showHowToPlay();
                         case EXIT -> {
                             return false;
@@ -86,6 +92,10 @@ public class MainMenu {
                 + key("1 / 2 / 3", "pilih Normal / Pumped / Remote Bomb")
                 + key("E", "ledakkan Remote Bomb")
                 + key("P", "pause")
+                + key("I J K L", "pemain 2: gerak (co-op)")
+                + key("M / U", "pemain 2: bomb / detonasi")
+                + key("8 / 9 / 0", "pemain 2: pilih jenis bomb")
+                + "  " + Pixel.paint("Berjalan ke arah bomb untuk menendangnya.", Pixel.INK) + "\n"
                 + key("Q", "kembali")
                 + "\n  " + Pixel.paint("Tekan Enter atau Q untuk kembali.", Pixel.MUTED) + "\n";
         System.out.print(text);

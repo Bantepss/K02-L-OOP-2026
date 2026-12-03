@@ -1,3 +1,4 @@
 build/
 *.log
 *.log.lck
+config/custom/preview.txt

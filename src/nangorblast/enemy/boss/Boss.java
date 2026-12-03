@@ -2,13 +2,16 @@ package nangorblast.enemy.boss;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
 import nangorblast.common.Direction;
 import nangorblast.common.Position;
 import nangorblast.engine.GameWorld;
 import nangorblast.enemy.Enemy;
+import nangorblast.player.Player;
 
 /**
  * Boss Enemy (F05.3). Satu siklus serangan: COOLDOWN (5 detik) lalu WARNING (1 detik,
@@ -36,7 +39,8 @@ public abstract class Boss extends Enemy {
     private BossState state = BossState.COOLDOWN;
     private double stateTimer = COOLDOWN_TIME;
     private boolean vulnerable;
-    private boolean hitPlayerThisAttack;
+    private final Set<Player> hitThisAttack = new HashSet<>();
+    private Player targetPlayer;
     private List<Position> targetTiles = Collections.emptyList();
 
     protected Boss(Position position, int maxHealth, int scoreValue, GameWorld world, Random random) {
@@ -100,6 +104,8 @@ public abstract class Boss extends Enemy {
     }
 
     private void startWarning() {
+        List<Player> alive = world.getAlivePlayers();
+        targetPlayer = alive.isEmpty() ? world.getPlayer() : alive.get(random.nextInt(alive.size()));
         attackPattern = selectPattern();
         lastPattern = attackPattern;
         targetTiles = Collections.unmodifiableList(new ArrayList<>(attackPattern.computeTargets(this)));
@@ -112,17 +118,17 @@ public abstract class Boss extends Enemy {
     private void activateAttack() {
         state = BossState.ATTACKING;
         stateTimer = attackPattern.getActiveDuration();
-        hitPlayerThisAttack = false;
+        hitThisAttack.clear();
         applyAttackDamage();
     }
 
-    /** Player di area serangan kehilangan satu nyawa, paling banyak sekali per serangan. */
+    /** Setiap pemain di area serangan kehilangan satu nyawa, paling banyak sekali per serangan. */
     private void applyAttackDamage() {
-        if (hitPlayerThisAttack) {
-            return;
-        }
-        if (targetTiles.contains(world.getPlayer().getPosition()) && world.damagePlayer()) {
-            hitPlayerThisAttack = true;
+        for (Player player : world.getAlivePlayers()) {
+            if (!hitThisAttack.contains(player) && targetTiles.contains(player.getPosition())
+                    && world.damagePlayer(player)) {
+                hitThisAttack.add(player);
+            }
         }
     }
 
@@ -140,7 +146,7 @@ public abstract class Boss extends Enemy {
     }
 
     private void faceTowardPlayer() {
-        Position player = world.getPlayer().getPosition();
+        Position player = targetPlayer.getPosition();
         int dx = player.x() - getPosition().x();
         int dy = player.y() - getPosition().y();
         if (Math.abs(dx) >= Math.abs(dy)) {
@@ -194,5 +200,7 @@ public abstract class Boss extends Enemy {
     public synchronized AttackPattern getAttackPattern() { return attackPattern; }
     public int getMaxHealth() { return maxHealth; }
     public GameWorld getWorld() { return world; }
+    /** Pemain yang diincar serangan saat ini (dipilih saat Warning dimulai). */
+    public Player getTargetPlayer() { return targetPlayer != null ? targetPlayer : world.getPlayer(); }
     public Random getRandom() { return random; }
 }

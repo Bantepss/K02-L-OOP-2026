@@ -127,7 +127,7 @@ public class GameMap implements MapPort {
     public void updateMechanisms(double deltaTime, GameWorld world) {
         // 1. Cek injakan Switch oleh Player
         for (Switch sw : switches) {
-            sw.onStep(world.getPlayer(), this);
+            sw.onStep(world.getAlivePlayers(), this);
         }
 
         // 2. Perbarui timer 6 detik saat mekanisme Switch aktif
@@ -166,9 +166,7 @@ public class GameMap implements MapPort {
         if (world == null) {
             return false;
         }
-        boolean hasPlayer = world.getPlayer() != null
-                && world.getPlayer().isAlive()
-                && world.getPlayer().getPosition().equals(pos);
+        boolean hasPlayer = world.playerAt(pos).isPresent();
         return hasPlayer
                 || world.bombAt(pos).isPresent()
                 || world.enemyAt(pos).isPresent();

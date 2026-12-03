@@ -2,6 +2,7 @@ package nangorblast.engine;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -11,6 +12,7 @@ import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Predicate;
 
 import nangorblast.audio.AudioPlayer;
 import nangorblast.audio.SoundEffect;
@@ -20,6 +22,7 @@ import nangorblast.bomb.BombPlacementException;
 import nangorblast.bomb.BombType;
 import nangorblast.bomb.Explosion;
 import nangorblast.common.Direction;
+import nangorblast.common.Entity;
 import nangorblast.common.Position;
 import nangorblast.enemy.ChaseStrategy;
 import nangorblast.enemy.Enemy;
@@ -64,7 +67,8 @@ public class GameWorld {
     private final GameTimer timer = new GameTimer();
 
     private MapPort currentMap;
-    private Player player;
+    private final List<Player> players = new CopyOnWriteArrayList<>();
+    private int playerCount = 1;
     private Boss currentBoss;
     private String mapPath;
     private Block guaranteedRemoteBlock;
@@ -101,7 +105,7 @@ public class GameWorld {
                 initialized = false;
                 throw new GameInitException("Map tidak dapat dimuat: " + mapPath);
             }
-            player = new Player(currentMap.getPlayerSpawn());
+            players.add(new Player(currentMap.getPlayerSpawn()));
             List<Position> spawns = currentMap.getEnemySpawns();
             List<Position> chasers = farthestFromPlayer(spawns, CHASE_ENEMIES);
             for (Position spawn : spawns) {
@@ -112,6 +116,11 @@ public class GameWorld {
             pendingBosses.add(new Altair(bossSpawn, this, random));
             spawnNextBoss();
             chooseGuaranteedRemoteBlock();
+            if (playerCount == 2) {
+                // Pemain kedua muncul di kanan titik spawn, atau di tile kosong terdekat (B04).
+                Position beside = currentMap.getPlayerSpawn().move(Direction.RIGHT);
+                players.add(new Player(isEmptyTile(beside) ? beside : findRespawnTile()));
+            }
             score.reset();
             timer.reset();
             initialized = true;
@@ -136,6 +145,7 @@ public class GameWorld {
     }
 
     private void clear() {
+        players.clear();
         enemies.clear();
         pendingBosses.clear();
         bombs.clear();
@@ -228,34 +238,60 @@ public class GameWorld {
 
     // ---------------------------------------------------------------- aksi player (F01, F02)
 
-    /** Menggerakkan player satu tile bila boleh (F01.2.1). */
+    /** Menggerakkan pemain pertama satu tile bila boleh. */
     public boolean movePlayer(Direction direction) {
+        return movePlayer(0, direction);
+    }
+
+    /**
+     * Menggerakkan pemain ke-index satu tile (F01.2.1). Bila tujuan berisi bomb, bomb itu
+     * ditendang (B02) dan pemain tetap di tempat.
+     * @return true bila pemain berpindah
+     */
+    public boolean movePlayer(int index, Direction direction) {
         lock.lock();
         try {
-            if (!initialized || !player.canMove()) {
+            Player player = activePlayer(index);
+            if (player == null || !player.canMove()) {
                 return false;
             }
             Position target = player.getTargetPosition(direction);
+            Optional<Bomb> bomb = bombAt(target);
+            if (bomb.isPresent()) {
+                if (canBombSlideTo(target.move(direction))) {
+                    bomb.get().kick(direction);
+                    player.moveTo(player.getPosition()); // jeda sebelum bisa bergerak lagi
+                    AudioPlayer.get().play(SoundEffect.BOMB_PLACED);
+                }
+                return false;
+            }
             if (!canPlayerEnter(target)) {
                 return false;
             }
             player.moveTo(target);
-            collectPowerUpAt(target);
+            collectPowerUpAt(player, target);
             return true;
         } finally {
             lock.unlock();
         }
     }
 
+    private Player activePlayer(int index) {
+        if (!initialized || index < 0 || index >= players.size() || !players.get(index).isAlive()) {
+            return null;
+        }
+        return players.get(index);
+    }
+
     private boolean canPlayerEnter(Position target) {
         return isInBounds(target)
                 && currentMap.isWalkable(target, this)
                 && blockAt(target).isEmpty()
-                && bombAt(target).isEmpty()
-                && enemyAt(target).isEmpty();
+                && enemyAt(target).isEmpty()
+                && playerAt(target).isEmpty(); // dua pemain tidak boleh menumpuk (B04)
     }
 
-    private void collectPowerUpAt(Position pos) {
+    private void collectPowerUpAt(Player player, Position pos) {
         for (PowerUp powerUp : powerUps) {
             if (powerUp.isActive() && powerUp.getPosition().equals(pos)) {
                 if (player.collectPowerUp(powerUp)) {
@@ -266,11 +302,16 @@ public class GameWorld {
         }
     }
 
-    /** Memasang bomb jenis terpilih di tile player (F01.2.5, F02.3). */
     public boolean placeBomb() {
+        return placeBomb(0);
+    }
+
+    /** Memasang bomb jenis terpilih di tile pemain (F01.2.5, F02.3). */
+    public boolean placeBomb(int index) {
         lock.lock();
         try {
-            if (!initialized || bombAt(player.getPosition()).isPresent()) {
+            Player player = activePlayer(index);
+            if (player == null || bombAt(player.getPosition()).isPresent()) {
                 return false;
             }
             try {
@@ -287,37 +328,76 @@ public class GameWorld {
     }
 
     public boolean selectBomb(BombType type) {
+        return selectBomb(0, type);
+    }
+
+    public boolean selectBomb(int index, BombType type) {
         lock.lock();
         try {
-            return initialized && player.selectBombType(type);
+            Player player = activePlayer(index);
+            return player != null && player.selectBombType(type);
         } finally {
             lock.unlock();
         }
     }
 
     public boolean detonateRemoteBombs() {
+        return detonateRemoteBombs(0);
+    }
+
+    public boolean detonateRemoteBombs(int index) {
         lock.lock();
         try {
-            return initialized && player.detonateRemoteBombs();
+            Player player = activePlayer(index);
+            return player != null && player.detonateRemoteBombs();
         } finally {
             lock.unlock();
         }
     }
 
+    /** Menggeser bomb yang sedang meluncur; berhenti bila tile berikutnya terhalang (B02). */
+    public void slideBombs(double deltaTime) {
+        for (Bomb bomb : bombs) {
+            if (!bomb.isSlideStepDue(deltaTime)) {
+                continue;
+            }
+            Position next = bomb.getPosition().move(bomb.getSlideDirection());
+            if (canBombSlideTo(next)) {
+                bomb.setPosition(next);
+            } else {
+                bomb.stopSliding();
+            }
+        }
+    }
+
+    private boolean canBombSlideTo(Position pos) {
+        return isInBounds(pos)
+                && currentMap.isWalkable(pos, this)
+                && blockAt(pos).isEmpty()
+                && bombAt(pos).isEmpty()
+                && enemyAt(pos).isEmpty()
+                && playerAt(pos).isEmpty();
+    }
+
     // ---------------------------------------------------------------- damage dan respawn
 
+    public boolean damagePlayer() {
+        return damagePlayer(getPlayer());
+    }
+
     /**
-     * Memberi damage ke player dari sumber apa pun (Explosion, boss, musuh, Laser Trap).
-     * Bila nyawa masih ada, player respawn dengan invulnerability 1,5 detik (F01.2.4).
+     * Memberi damage ke seorang pemain dari sumber apa pun (Explosion, boss, musuh, Laser Trap).
+     * Bila nyawa masih ada, pemain respawn dengan invulnerability 1,5 detik (F01.2.4).
      * @return true jika damage benar-benar diterima
      */
-    public boolean damagePlayer() {
+    public boolean damagePlayer(Player player) {
         lock.lock();
         try {
             if (!player.takeDamage()) {
                 return false;
             }
-            LOG.log(System.Logger.Level.INFO, "Player terkena damage, nyawa tersisa {0}", player.getLives());
+            LOG.log(System.Logger.Level.INFO, "Pemain {0} terkena damage, nyawa tersisa {1}",
+                    players.indexOf(player) + 1, player.getLives());
             AudioPlayer.get().play(SoundEffect.PLAYER_HURT);
             if (player.isAlive()) {
                 player.respawn(findRespawnTile());
@@ -390,15 +470,21 @@ public class GameWorld {
 
     // ---------------------------------------------------------------- kondisi permainan
 
+    /** Semua pemain sudah kehabisan nyawa. */
     public boolean isPlayerDefeated() {
-        return !player.isAlive();
+        return getAlivePlayers().isEmpty();
     }
 
-    /** Semua Normal Enemy dan semua boss sudah dikalahkan (F09.4 WIN). */
+    /**
+     * Syarat musuh untuk WIN. Satu pemain: semua Normal Enemy dan boss (F09.4).
+     * Co-op: seluruh boss (B04 aturan 8).
+     */
     public boolean areAllEnemiesDefeated() {
-        for (Enemy enemy : enemies) {
-            if (enemy.isActive()) {
-                return false;
+        if (playerCount == 1) {
+            for (Enemy enemy : enemies) {
+                if (enemy.isActive()) {
+                    return false;
+                }
             }
         }
         boolean bossAlive = currentBoss != null && currentBoss.isActive();
@@ -406,7 +492,12 @@ public class GameWorld {
     }
 
     public boolean isPlayerAtExit() {
-        return currentMap.isExit(player.getPosition());
+        return getAlivePlayers().stream().anyMatch(p -> currentMap.isExit(p.getPosition()));
+    }
+
+    /** Jumlah nyawa tersisa seluruh pemain, untuk bonus score. */
+    public int getTotalLives() {
+        return players.stream().mapToInt(Player::getLives).sum();
     }
 
     // ---------------------------------------------------------------- query
@@ -414,6 +505,17 @@ public class GameWorld {
     public boolean isInBounds(Position pos) {
         return pos.x() >= 0 && pos.y() >= 0
                 && pos.x() < currentMap.getWidth() && pos.y() < currentMap.getHeight();
+    }
+
+    /** Method generik: entity pertama pada posisi tertentu yang memenuhi syarat aktif. */
+    private static <T extends Entity> Optional<T> firstAt(Collection<? extends T> entities, Position pos,
+                                                          Predicate<? super T> active) {
+        for (T entity : entities) {
+            if (active.test(entity) && entity.getPosition().equals(pos)) {
+                return Optional.of(entity);
+            }
+        }
+        return Optional.empty();
     }
 
     public Optional<Block> blockAt(Position pos) {
@@ -426,35 +528,31 @@ public class GameWorld {
     }
 
     public Optional<Bomb> bombAt(Position pos) {
-        for (Bomb bomb : bombs) {
-            if (bomb.isActive() && bomb.getPosition().equals(pos)) {
-                return Optional.of(bomb);
-            }
-        }
-        return Optional.empty();
+        return firstAt(bombs, pos, Bomb::isActive);
+    }
+
+    public Optional<Player> playerAt(Position pos) {
+        return firstAt(players, pos, Player::isAlive);
     }
 
     /** Normal Enemy atau boss yang masih aktif di tile ini. */
     public Optional<Enemy> enemyAt(Position pos) {
-        for (Enemy enemy : enemies) {
-            if (enemy.isActive() && enemy.getPosition().equals(pos)) {
-                return Optional.of(enemy);
-            }
-        }
-        if (currentBoss != null && currentBoss.isActive() && currentBoss.getPosition().equals(pos)) {
+        Optional<Enemy> normal = firstAt(enemies, pos, Enemy::isActive);
+        if (normal.isEmpty() && currentBoss != null && currentBoss.isActive()
+                && currentBoss.getPosition().equals(pos)) {
             return Optional.of(currentBoss);
         }
-        return Optional.empty();
+        return normal;
     }
 
-    /** Tile yang dapat dilalui dan tidak ditempati block, bomb, musuh, maupun player. */
+    /** Tile yang dapat dilalui dan tidak ditempati block, bomb, musuh, maupun pemain. */
     public boolean isEmptyTile(Position pos) {
         return isInBounds(pos)
                 && currentMap.isWalkable(pos, this)
                 && blockAt(pos).isEmpty()
                 && bombAt(pos).isEmpty()
                 && enemyAt(pos).isEmpty()
-                && !pos.equals(player.getPosition());
+                && playerAt(pos).isEmpty();
     }
 
     /** Serangan boss berhenti di luar map, pada block, dan pada penghalang map (F05.3.1 aturan 8). */
@@ -462,12 +560,47 @@ public class GameWorld {
         return !isInBounds(pos) || blockAt(pos).isPresent() || currentMap.blocksExplosion(pos, this);
     }
 
+    public List<Player> getAlivePlayers() {
+        return players.stream().filter(Player::isAlive).toList();
+    }
+
+    /** Pemain hidup terdekat; bila tidak ada, pemain pertama. */
+    public Player getNearestPlayer(Position from) {
+        Player nearest = getPlayer();
+        int best = Integer.MAX_VALUE;
+        for (Player p : getAlivePlayers()) {
+            Position pos = p.getPosition();
+            int distance = Math.abs(pos.x() - from.x()) + Math.abs(pos.y() - from.y());
+            if (distance < best) {
+                best = distance;
+                nearest = p;
+            }
+        }
+        return nearest;
+    }
+
+    /** Jumlah pemain untuk permainan berikutnya: 1, atau 2 untuk co-op (B04). */
+    public void setPlayerCount(int count) {
+        if (count < 1 || count > 2) {
+            throw new IllegalArgumentException("Jumlah pemain harus 1 atau 2.");
+        }
+        this.playerCount = count;
+    }
+
+    /** Dipanggil MapLoader untuk Power-Up yang diletakkan langsung pada map (B03). */
+    public void addPowerUp(PowerUp powerUp) {
+        powerUps.add(powerUp);
+    }
+
     // ---------------------------------------------------------------- akses
 
     public ReentrantLock getLock() { return lock; }
     public boolean isInitialized() { return initialized; }
     public MapPort getCurrentMap() { return currentMap; }
-    public Player getPlayer() { return player; }
+    /** Pemain pertama. */
+    public Player getPlayer() { return players.isEmpty() ? null : players.get(0); }
+    public List<Player> getPlayers() { return players; }
+    public int getPlayerCount() { return playerCount; }
     public List<Enemy> getEnemies() { return enemies; }
     public Boss getCurrentBoss() { return currentBoss; }
     public Queue<Boss> getPendingBosses() { return pendingBosses; }
