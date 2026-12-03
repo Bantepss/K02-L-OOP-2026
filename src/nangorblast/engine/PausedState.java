@@ -28,11 +28,11 @@ public class PausedState implements GameStateHandler {
     @Override
     public void handleInput(InputAction action) {
         switch (action) {
-            case MENU_UP -> {
+            case MENU_UP, MOVE_UP -> {
                 selectedIndex = (selectedIndex - 1 + OPTIONS.size()) % OPTIONS.size();
                 drawPauseMenu();
             }
-            case MENU_DOWN -> {
+            case MENU_DOWN, MOVE_DOWN -> {
                 selectedIndex = (selectedIndex + 1) % OPTIONS.size();
                 drawPauseMenu();
             }
