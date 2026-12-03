@@ -1,5 +1,6 @@
 package nangorblast.bomb;
 
+import nangorblast.common.Direction;
 import nangorblast.common.Entity;
 import nangorblast.common.Position;
 import nangorblast.player.Player;
@@ -23,6 +24,40 @@ public abstract class Bomb extends Entity {
     protected double fuseTime;
     private boolean active;
     private boolean triggered;
+
+    /** Jeda antar tile ketika bomb meluncur setelah ditendang (B02). */
+    public static final double SLIDE_INTERVAL = 0.125;
+    private Direction slideDirection;
+    private double slideTimer;
+
+    /** Menendang bomb: bomb meluncur sampai menabrak penghalang; fuse tetap berjalan. */
+    public synchronized void kick(Direction direction) {
+        if (active) {
+            slideDirection = direction;
+            slideTimer = 0;
+        }
+    }
+
+    public synchronized void stopSliding() {
+        slideDirection = null;
+    }
+
+    public synchronized Direction getSlideDirection() {
+        return slideDirection;
+    }
+
+    /** @return true bila sudah waktunya bomb yang meluncur berpindah satu tile */
+    public synchronized boolean isSlideStepDue(double deltaTime) {
+        if (!active || slideDirection == null) {
+            return false;
+        }
+        slideTimer -= deltaTime;
+        if (slideTimer <= 0) {
+            slideTimer += SLIDE_INTERVAL;
+            return true;
+        }
+        return false;
+    }
 
     protected Bomb(BombType type, Player owner, Position position, int blastRange, double fuseTime) {
         super(position);

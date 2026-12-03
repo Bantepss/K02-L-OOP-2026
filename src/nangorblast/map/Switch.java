@@ -1,5 +1,7 @@
 package nangorblast.map;
 
+import java.util.List;
+
 import nangorblast.common.Position;
 import nangorblast.player.Player;
 
@@ -12,13 +14,9 @@ public class Switch {
         this.playerWasOnTile = false;
     }
 
-    // Mendeteksi saat player memasuki Switch untuk memulai atau mereset timer 6 detik
-    public void onStep(Player player, GameMap map) {
-        if (player == null || !player.isAlive()) {
-            playerWasOnTile = false;
-            return;
-        }
-        boolean isOnTile = player.getPosition().equals(position);
+    // Mendeteksi saat ada pemain yang memasuki Switch untuk memulai atau mereset timer 6 detik
+    public void onStep(List<Player> players, GameMap map) {
+        boolean isOnTile = players.stream().anyMatch(p -> p.getPosition().equals(position));
         if (isOnTile && !playerWasOnTile) {
             map.activateSwitch();
         }

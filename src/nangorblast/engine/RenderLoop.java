@@ -6,7 +6,7 @@ public class RenderLoop extends GameLoopWorker {
     private final GameEngine engine;
 
     public RenderLoop(GameWorld world, RenderPort renderer, GameEngine engine) {
-        super("RenderLoop", 100, world, false);
+        super("RenderLoop", renderer.frameMillis(), world, false);
         this.renderer = renderer;
         this.engine = engine;
     }

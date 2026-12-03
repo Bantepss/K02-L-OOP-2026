@@ -11,6 +11,8 @@ import nangorblast.block.IndestructibleBlock;
 import nangorblast.common.Position;
 import nangorblast.engine.GameWorld;
 import nangorblast.engine.MapLoaderPort;
+import nangorblast.powerup.PowerUp;
+import nangorblast.powerup.PowerUpType;
 
 public class MapLoader implements MapLoaderPort {
 
@@ -98,6 +100,12 @@ public class MapLoader implements MapLoaderPort {
                     case 'G' -> gates.add(new Gate(pos));
                     case 'L' -> laserTraps.add(new LaserTrap(pos));
                     case '.' -> {} // jalan kosong yang bisa dilewati
+                    case '+', 'f', 's', 'r', 'h' -> {
+                        baseTiles[y][x] = '.';
+                        if (world != null) {
+                            world.addPowerUp(new PowerUp(powerUpType(symbol), pos));
+                        }
+                    }
                     default -> throw new InvalidMapException(
                             "Simbol tidak dikenal '" + symbol + "' pada koordinat (" + x + "," + y + ").");
                 }
@@ -117,5 +125,15 @@ public class MapLoader implements MapLoaderPort {
 
         MapValidator.validate(gameMap);
         return gameMap;
+    }
+
+    private static PowerUpType powerUpType(char symbol) {
+        return switch (symbol) {
+            case '+' -> PowerUpType.BOMB_UP;
+            case 'f' -> PowerUpType.FIRE_UP;
+            case 's' -> PowerUpType.SPEED_UP;
+            case 'r' -> PowerUpType.REMOTE_DETONATOR;
+            default -> PowerUpType.HEART;
+        };
     }
 }

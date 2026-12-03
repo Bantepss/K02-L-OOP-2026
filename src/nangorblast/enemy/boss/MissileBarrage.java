@@ -30,7 +30,7 @@ public class MissileBarrage implements AttackPattern {
     public List<Position> computeTargets(Boss boss) {
         GameWorld world = boss.getWorld();
         int missiles = boss.getCurrentPhase() >= 2 ? MISSILES_PHASE2 : MISSILES_PHASE1;
-        Position playerPos = world.getPlayer().getPosition();
+        Position playerPos = boss.getTargetPlayer().getPosition();
 
         List<Position> candidates = new ArrayList<>();
         for (int y = 0; y < world.getCurrentMap().getHeight(); y++) {

@@ -26,7 +26,7 @@ public class LaserSweep implements AttackPattern {
     @Override
     public List<Position> computeTargets(Boss boss) {
         GameWorld world = boss.getWorld();
-        Position playerPos = world.getPlayer().getPosition();
+        Position playerPos = boss.getTargetPlayer().getPosition();
         boolean horizontal = boss.getRandom().nextBoolean();
 
         List<Position> targets = new ArrayList<>(LineTargets.through(world, playerPos, horizontal));

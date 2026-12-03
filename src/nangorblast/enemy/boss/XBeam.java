@@ -21,7 +21,7 @@ public class XBeam implements AttackPattern {
 
     @Override
     public List<Position> computeTargets(Boss boss) {
-        Position playerPos = boss.getWorld().getPlayer().getPosition();
+        Position playerPos = boss.getTargetPlayer().getPosition();
         List<Position> targets = new ArrayList<>(LineTargets.through(boss.getWorld(), playerPos, true));
         for (Position pos : LineTargets.through(boss.getWorld(), playerPos, false)) {
             if (!targets.contains(pos)) {

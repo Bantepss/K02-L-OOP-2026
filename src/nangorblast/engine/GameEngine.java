@@ -20,7 +20,7 @@ public class GameEngine {
 
     private final GameWorld world;
     private final RenderPort renderer;
-    private final String mapPath;
+    private volatile String mapPath;
     private final List<GameLoopWorker> workers;
     private final ReentrantLock lock;
     private final Condition menuReached;
@@ -55,9 +55,15 @@ public class GameEngine {
      * @return false bila map tidak valid; pesan kesalahan ada di {@link #getLastError()}
      */
     public boolean startGame() {
+        return startGame(1);
+    }
+
+    /** @param players 1 untuk permainan biasa, 2 untuk co-op (B04) */
+    public boolean startGame(int players) {
         lock.lock();
         try {
             pauseWorkers();
+            world.setPlayerCount(players);
             try {
                 world.initialize(mapPath);
             } catch (GameInitException e) {
@@ -151,7 +157,7 @@ public class GameEngine {
             if (world.isPlayerDefeated() || world.getTimer().isExpired()) {
                 finish(GameState.LOSE);
             } else if (world.areAllEnemiesDefeated() && world.isPlayerAtExit()) {
-                world.getScore().applyWinBonus(world.getPlayer().getLives(),
+                world.getScore().applyWinBonus(world.getTotalLives(),
                         world.getTimer().getRemainingSeconds());
                 finish(GameState.WIN);
             }
@@ -220,6 +226,9 @@ public class GameEngine {
         workers.forEach(GameLoopWorker::resume);
     }
 
+    /** Map yang dipakai pada permainan berikutnya (B03). */
+    public void setMapPath(String mapPath) { this.mapPath = mapPath; }
+    public String getMapPath() { return mapPath; }
     public GameState getGameState() { return stateHandler.getState(); }
     public GameStateHandler getStateHandler() { return stateHandler; }
     public GameWorld getWorld() { return world; }

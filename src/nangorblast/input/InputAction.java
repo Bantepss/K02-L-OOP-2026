@@ -11,5 +11,8 @@ public enum InputAction {
     DETONATE, PAUSE,
     MENU_UP, MENU_DOWN, CONFIRM, BACK,
     /** Tombol yang tidak dikenali; menu menampilkan pesan kesalahan (F09.1.2 aturan 6). */
-    INVALID
+    INVALID,
+    // pemain kedua (B04)
+    P2_MOVE_UP, P2_MOVE_DOWN, P2_MOVE_LEFT, P2_MOVE_RIGHT, P2_PLACE_BOMB,
+    P2_SELECT_NORMAL_BOMB, P2_SELECT_PUMPED_BOMB, P2_SELECT_REMOTE_BOMB, P2_DETONATE
 }
