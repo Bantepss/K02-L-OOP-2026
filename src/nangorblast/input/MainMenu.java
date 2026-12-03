@@ -1,6 +1,7 @@
 package nangorblast.input;
 
 import nangorblast.engine.GameEngine;
+import nangorblast.ui.Pixel;
 
 public class MainMenu {
 
@@ -51,29 +52,42 @@ public class MainMenu {
 
     private void renderMenu() {
         StringBuilder sb = new StringBuilder(CLEAR_SCREEN);
-        sb.append("=== NANGOR BLAST ===\n\n");
-        for (MenuOption option : MenuOption.values()) {
-            sb.append(option == selected ? "> " : "  ");
-            sb.append(option.getLabel()).append('\n');
+        sb.append('\n');
+        for (String line : Pixel.banner()) {
+            sb.append("  ").append(line).append('\n');
         }
-        sb.append("\nW/S: pilih   Enter: konfirmasi\n");
+        sb.append('\n');
+        for (MenuOption option : MenuOption.values()) {
+            String label = option == selected
+                    ? Pixel.bold("  > " + option.getLabel() + "  ", Pixel.DARK, Pixel.GOLD)
+                    : Pixel.paint("    " + option.getLabel() + "  ", Pixel.INK);
+            sb.append("  ").append(label).append('\n');
+        }
+        sb.append('\n').append("  ").append(Pixel.paint("W/S pilih   Enter konfirmasi", Pixel.MUTED)).append('\n');
         if (!message.isEmpty()) {
-            sb.append('\n').append(message).append('\n');
+            sb.append('\n').append("  ").append(Pixel.paint("! " + message, Pixel.RED)).append('\n');
         }
         System.out.print(sb);
         System.out.flush();
     }
 
+    private static String key(String keys, String description) {
+        return "  " + Pixel.bold(String.format(" %-9s", keys), Pixel.DARK, Pixel.CYAN)
+                + " " + Pixel.paint(description, Pixel.INK) + "\n";
+    }
+
     private void showHowToPlay() throws InterruptedException {
         String text = CLEAR_SCREEN
-                + "=== CARA BERMAIN ===\n\n"
-                + "W/A/S/D : gerak\n"
-                + "Spasi   : pasang bomb\n"
-                + "1/2/3   : pilih Normal / Pumped / Remote Bomb\n"
-                + "E       : ledakkan Remote Bomb\n"
-                + "P       : pause\n"
-                + "Q       : kembali\n\n"
-                + "Tekan Enter atau Q untuk kembali.\n";
+                + "\n  " + Pixel.bold(" CARA BERMAIN ", Pixel.DARK, Pixel.AMBER) + "\n\n"
+                + "  " + Pixel.paint("Kalahkan semua musuh dan boss, lalu capai pintu keluar", Pixel.INK) + "\n"
+                + "  " + Pixel.paint("sebelum waktu habis.", Pixel.INK) + "\n\n"
+                + key("W A S D", "gerak")
+                + key("SPASI", "pasang bomb")
+                + key("1 / 2 / 3", "pilih Normal / Pumped / Remote Bomb")
+                + key("E", "ledakkan Remote Bomb")
+                + key("P", "pause")
+                + key("Q", "kembali")
+                + "\n  " + Pixel.paint("Tekan Enter atau Q untuk kembali.", Pixel.MUTED) + "\n";
         System.out.print(text);
         System.out.flush();
         while (true) {

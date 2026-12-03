@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+import nangorblast.audio.AudioPlayer;
+import nangorblast.audio.SoundEffect;
 import nangorblast.block.Block;
 import nangorblast.bomb.Bomb;
 import nangorblast.bomb.Explosion;
@@ -41,6 +43,7 @@ public class ExplosionResolver {
             spreadInDirection(explosion, dir, tiles, hitBlocks);
         }
         explosion.setAffectedTiles(tiles);
+        AudioPlayer.get().play(SoundEffect.EXPLOSION);
         world.addExplosion(explosion);
         destroyBlocks(explosion, hitBlocks);
         applyDamage(explosion);
@@ -108,6 +111,7 @@ public class ExplosionResolver {
     }
 
     private void awardKill(Enemy enemy) {
+        AudioPlayer.get().play(SoundEffect.ENEMY_DEFEATED);
         if (enemy instanceof Boss boss) {
             world.getScore().addBossKill(boss.getName());
             LOG.log(System.Logger.Level.INFO, "Boss dikalahkan: {0}", boss.getName());

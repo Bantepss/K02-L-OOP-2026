@@ -12,6 +12,8 @@ import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.locks.ReentrantLock;
 
+import nangorblast.audio.AudioPlayer;
+import nangorblast.audio.SoundEffect;
 import nangorblast.block.Block;
 import nangorblast.bomb.Bomb;
 import nangorblast.bomb.BombPlacementException;
@@ -256,7 +258,9 @@ public class GameWorld {
     private void collectPowerUpAt(Position pos) {
         for (PowerUp powerUp : powerUps) {
             if (powerUp.isActive() && powerUp.getPosition().equals(pos)) {
-                player.collectPowerUp(powerUp);
+                if (player.collectPowerUp(powerUp)) {
+                    AudioPlayer.get().play(SoundEffect.POWER_UP);
+                }
                 powerUps.remove(powerUp);
             }
         }
@@ -271,6 +275,7 @@ public class GameWorld {
             }
             try {
                 bombs.add(player.placeBomb());
+                AudioPlayer.get().play(SoundEffect.BOMB_PLACED);
                 return true;
             } catch (BombPlacementException e) {
                 LOG.log(System.Logger.Level.DEBUG, "Bomb tidak dapat dipasang: {0}", e.getMessage());
@@ -313,6 +318,7 @@ public class GameWorld {
                 return false;
             }
             LOG.log(System.Logger.Level.INFO, "Player terkena damage, nyawa tersisa {0}", player.getLives());
+            AudioPlayer.get().play(SoundEffect.PLAYER_HURT);
             if (player.isAlive()) {
                 player.respawn(findRespawnTile());
             }

@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
 
+import nangorblast.audio.AudioPlayer;
+import nangorblast.audio.SoundEffect;
 import nangorblast.input.InputAction;
 
 /**
@@ -162,6 +164,7 @@ public class GameEngine {
         pauseWorkers();
         LOG.log(System.Logger.Level.INFO, "Permainan selesai: {0}, score {1}", result, world.getScore().getValue());
         changeState(new GameOverState(this, result, world.getScore().getValue()));
+        AudioPlayer.get().play(result == GameState.WIN ? SoundEffect.WIN : SoundEffect.LOSE);
     }
 
     /** Berpindah state: exit() state lama, lalu enter() state baru. */
@@ -171,6 +174,12 @@ public class GameEngine {
             stateHandler.exit();
             stateHandler = next;
             next.enter();
+            // Lagu latar hanya berputar saat PLAYING; jeda, menu, dan layar akhir menghentikannya.
+            if (next.getState() == GameState.PLAYING) {
+                AudioPlayer.get().startMusic();
+            } else {
+                AudioPlayer.get().stopMusic();
+            }
             if (next.getState() == GameState.MENU) {
                 menuReached.signalAll();
             }
