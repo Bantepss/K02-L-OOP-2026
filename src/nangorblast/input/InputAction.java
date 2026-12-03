@@ -9,5 +9,7 @@ public enum InputAction {
     MOVE_UP, MOVE_DOWN, MOVE_LEFT, MOVE_RIGHT,
     PLACE_BOMB, SELECT_NORMAL_BOMB, SELECT_PUMPED_BOMB, SELECT_REMOTE_BOMB,
     DETONATE, PAUSE,
-    MENU_UP, MENU_DOWN, CONFIRM, BACK
+    MENU_UP, MENU_DOWN, CONFIRM, BACK,
+    /** Tombol yang tidak dikenali; menu menampilkan pesan kesalahan (F09.1.2 aturan 6). */
+    INVALID
 }

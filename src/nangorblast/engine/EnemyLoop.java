@@ -1,6 +1,7 @@
 package nangorblast.engine;
 
 import nangorblast.enemy.Enemy;
+import nangorblast.enemy.NormalEnemy;
 import nangorblast.enemy.boss.Boss;
 
 /** Memperbarui Normal Enemy dan boss, kontak dengan player, dan kemunculan boss berikutnya (F09.3). */
@@ -19,7 +20,11 @@ public class EnemyLoop extends GameLoopWorker {
         }
         for (Enemy enemy : world.getEnemies()) {
             if (enemy.isActive()) {
-                enemy.update(deltaTime);
+                if (enemy instanceof NormalEnemy normal) {
+                    normal.update(deltaTime, world);
+                } else {
+                    enemy.update(deltaTime);
+                }
                 touchPlayerIfOverlapping(enemy);
             }
         }

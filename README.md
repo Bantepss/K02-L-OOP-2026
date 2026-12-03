@@ -74,7 +74,7 @@ Makefile      otomatisasi kompilasi, menjalankan, dan membersihkan program
 - Exception: `InvalidMapException`, `GameInitException`, `BombPlacementException`, `InvalidInputException`.
 - Collections dan Concurrency: empat thread game loop (`InputLoop`, `EnemyLoop`, `BombMapLoop`, `RenderLoop`)
   yang berbagi satu `ReentrantLock`, ditambah `CopyOnWriteArrayList` dan `BlockingQueue`.
-- Design pattern: State (`GameStateHandler`), Strategy (`AttackPattern`), Factory (`BombFactory`, `PowerUpFactory`),
+- Design pattern: State (`GameStateHandler`), Strategy (`AttackPattern`, `MovementStrategy`), Factory (`BombFactory`, `PowerUpFactory`),
   Template Method (`GameLoopWorker`).
 
 ## Pembagian tugas
@@ -96,12 +96,12 @@ Makefile      otomatisasi kompilasi, menjalankan, dan membersihkan program
 | F02 Bomb (Normal, Pumped, Remote) | Caka | Selesai | |
 | F03 Explosion | Farhan | Selesai | |
 | F04 Block | Defina | Selesai | Reinforced Block tidak dipakai di Black Fortress |
-| F05.2 Normal Enemy (Patrol, Chase) | Defina | Sebagian | Musuh sudah ada dan bisa dikalahkan, belum bergerak |
-| F05.3 Boss (Cerberus, Altair) | Farhan | Selesai | Area peringatan belum tampil di layar (lihat Tampilan CLI) |
+| F05.2 Normal Enemy (Patrol, Chase) | Defina | Selesai | 3 Patrol dan 2 Chase; gerak Patrol/Chase dikerjakan Farhan |
+| F05.3 Boss (Cerberus, Altair) | Farhan | Selesai | |
 | F06 Power-Up | Caka | Selesai | |
-| F07 Map Black Fortress (Switch, Gate, Laser Trap) | Nasywa | Sebagian | Layout baris 2 dan 3 belum sesuai spesifikasi |
+| F07 Map Black Fortress (Switch, Gate, Laser Trap) | Nasywa | Selesai | Perbaikan layout baris 2 dan 3 oleh Farhan |
 | F08 Score | Caka | Selesai | |
-| F09.1 Menu utama dan input keyboard | Defina | Sebagian | Belum ada pesan kesalahan untuk input menu yang tidak dikenal |
-| Tampilan CLI | Nasywa | Sebagian | Peringatan serangan boss (`!`) belum digambar |
+| F09.1 Menu utama dan input keyboard | Defina | Selesai | Pesan kesalahan input ditambahkan Farhan |
+| Tampilan CLI | Nasywa | Selesai | Tampilan peringatan serangan boss ditambahkan Farhan |
 | F09.2-F09.5 Game state, loop, game over, pause | Farhan | Selesai | |
 | Bonus | - | Tidak dikerjakan | |

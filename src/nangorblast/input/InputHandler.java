@@ -15,6 +15,7 @@ public class InputHandler implements InputPort {
         try {
             return queue.offer(InputValidator.validate(key));
         } catch (InvalidInputException e) {
+            queue.offer(InputAction.INVALID);
             return false;
         }
     }
