@@ -1,6 +1,10 @@
 package nangorblast;
 
+import java.io.FileDescriptor;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.util.logging.FileHandler;
 import java.util.logging.Handler;
 import java.util.logging.Logger;
@@ -21,6 +25,8 @@ public class Main {
     public static void main(String[] args) throws InterruptedException {
         String mapPath = args.length > 0 ? args[0] : DEFAULT_MAP;
         logToFile();
+        // Tampilan pixel memakai karakter blok dan garis, jadi keluaran dipaksa UTF-8.
+        System.setOut(new PrintStream(new FileOutputStream(FileDescriptor.out), false, StandardCharsets.UTF_8));
 
         InputHandler input = new InputHandler();
         GameWorld world = new GameWorld(new MapLoader());

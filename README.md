@@ -27,6 +27,14 @@ make run
 Jalankan dari root repository, karena program membaca `config/black_fortress.txt`.
 Gunakan `make clean` untuk menghapus hasil kompilasi.
 
+## Tampilan dan suara
+Tampilan bertema pixel memakai warna ANSI 256 dan karakter blok; gunakan terminal berukuran minimal 80 x 24.
+Set variabel `NO_COLOR` untuk menampilkan tanpa warna.
+
+Efek suara (bom, Power-Up, damage, musuh kalah, menang, kalah) dan lagu latar dibuat dari kode dengan `javax.sound.sampled`,
+tanpa file audio. Matikan suara dengan variabel lingkungan `NANGOR_MUTE=1`. Bila perangkat audio tidak tersedia,
+suara otomatis dimatikan dan permainan tetap berjalan.
+
 Input tanpa menekan Enter memakai mode terminal `stty`, jadi gunakan Linux atau macOS. Bila `stty` tidak tersedia,
 setiap tombol harus diikuti Enter. Log permainan ditulis ke `nangorblast.log`.
 
