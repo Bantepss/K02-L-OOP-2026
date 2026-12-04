@@ -1,14 +1,8 @@
 # Nangor Blast
 
-Permainan Bomberman berbasis CLI yang ditulis dengan Java untuk Tugas Besar IF2010 Pemrograman Berorientasi Objek 2026.
+Permainan Bomberman yang ditulis dengan Java untuk Tugas Besar IF2010 Pemrograman Berorientasi Objek 2026.
 Pemain mengendalikan Deeper untuk mengalahkan semua Normal Enemy dan boss, lalu mencapai pintu keluar sebelum waktu habis.
 Kelompok ini mengerjakan Kelas K02, Kelompok L, dengan Map Type E: **Black Fortress**.
-
-## REQUIREMENTS BEFORE START EVERY SESSION
-- ALWAYS GIT PULL MAIN!!!
-- open pull request : kasih deskripsi yang benar
-- jangan pernah sekali kali git push main tanpa adanya konfirmasi ke team (akibatnya : merge conflict)
-- disarankan di branchnya melakukan branching lagi sesuai dengan git best practice
 
 ## Kebutuhan
 - JDK 21
